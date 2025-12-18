@@ -1,7 +1,8 @@
 from key import Key
-from keymap import create_keymap
+from keymap import create_keymap, note_to_midi_number
 import pygame as pg
 from threading import Thread
+import colorsys
 
 
 class Piano:
@@ -13,13 +14,27 @@ class Piano:
         self.black_pressed_surface = pg.surface.Surface(
             (1248, 100), pg.SRCALPHA, 32).convert_alpha()
 
+    def get_note_color(self, note: str, alpha: int = 220) -> tuple[int, int, int, int]:
+        """Generate a color based on the note pitch with a gradient from purple to yellow."""
+        midi_num = note_to_midi_number(note)
+        # Normalize MIDI number to 0-1 range (piano range is 21-108)
+        normalized = (midi_num - 21) / (108 - 21)
+        
+        # Create a color gradient: purple -> red -> orange -> yellow
+        # Using HSV color space for smooth gradient
+        hue = 0.8 - (normalized * 0.65)
+        saturation = 0.85
+        value = 0.9
+        
+        r, g, b = colorsys.hsv_to_rgb(hue, saturation, value)
+        return (int(r * 255), int(g * 255), int(b * 255), alpha)
+
     def draw_keys(self, surface):
         self.draw_pressed()
         surface.blit(self.white_key_surface, (0, 400))
         surface.blit(self.white_pressed_surface, (0, 400))
         surface.blit(self.black_key_surface, (0, 400))
         surface.blit(self.black_pressed_surface, (0, 400))
-        pg.display.update()
 
     def draw_pressed(self):
         self.white_pressed_surface.fill((0, 0, 0, 0))
@@ -30,10 +45,10 @@ class Piano:
         white_dict = {
             'c': 2, 'd': 3, 'e': 4, 'f': 5, 'g': 6, 'a': 7, 'b': 8
         }
-        pressed_colour = (213, 50, 66, 200)
 
         for key in self.keys.items():
             if key[1].is_pressed:
+                pressed_colour = self.get_note_color(key[0])
                 # Checks if is a sharp note
                 if key[0][-1] == '#':
                     if key[0] == 'a0#':
